@@ -1,5 +1,21 @@
 [
   {
+    "slug": "local-ai-gateway-xiom",
+    "title": "本地 AI 网关是什么：把四五个客户端收成一个地址",
+    "description": "为什么每加一个 AI 客户端就要重配一遍模型？本地网关把多个上游收成一个 OpenAI / Anthropic 兼容地址，客户端只认它。附带 XIOM 的几个设计取舍。",
+    "pubDate": "2026-12-06",
+    "category": "tutorial",
+    "tags": [
+      "本地网关",
+      "OpenAI 兼容",
+      "多模型",
+      "XIOM",
+      "配置"
+    ],
+    "featured": true,
+    "content": "## 一个很常见的问题\n\n你手上有三家模型：公司给的 DeepSeek Key、自己买的 OpenAI、还有本机登录着的几个客户端账号。你常用的编辑器有四五个：Cursor、Cline、Codex CLI、Cherry Studio，可能还有一个跑在 Docker 里的 Open WebUI。\n\n每加一个客户端，你就要把「地址 + Key + 模型名」再配一遍。每换一个模型，就要在四五个地方分别改。配错了界面不会报错，只是转圈。\n\n这类麻烦的解法只有一个方向：**把模型收成一个本地地址，客户端只认这一个地址**。\n\n## 三个层次的做法\n\n| 做法 | 代表 | 适合谁 | 代价 |\n|:---|:---|:---|:---|\n| 库 | Vercel AI SDK、LangChain | 自己写代码的人 | 要写代码 |\n| 服务端网关 | LiteLLM、One API、New API | 有服务器、要给一群人分配额度 | 要部署、要维护、要给凭据找地方放 |\n| 本地桌面网关 | XIOM、OSW | 一个人一台 Windows 机器，只想少配几次 | 只在这台机器上用 |\n\n大多数人其实落在第三类：**就是自己一台电脑，不想开服务器，也不想把 Key 传到别人的机器上**。\n\n## XIOM 是这个思路的一个实现\n\n[XIOM](https://junagent.github.io/xiom/) 是 Windows 桌面应用（Electron，MIT）。它做一件事：\n\n> 把本机已经能用的模型入口 —— 你登录过的客户端账号、你自己粘进去的 API Key —— 收成一个本地地址 `http://127.0.0.1:8326/v1`，同时提供 OpenAI 和 Anthropic 两套协议。\n\n之后你在 Cursor / Cline / Codex CLI / Cherry Studio / Open WebUI 里，只需要填这一个地址 + 一个它自己发的 Key。换模型只改一个字段。\n\n![XIOM 主界面](https://junagent.github.io/xiom/shots/main-dark.png)\n\n几个我觉得值得说的设计细节：\n\n**1. 并发按「渠道」算，不按模型算。** 同一个账号下的 20 个模型共享一份速率限制。如果按模型限流，看似每个模型都能跑，实际一起打就 429。按渠道分槽才是真实世界的样子。\n\n**2. 熔断状态落盘。** 失败渠道冷却 10 分钟，这个状态写进 `catalog.json`。重启软件不会「好了伤疤忘了疼」地再去撞一个已经挂掉的渠道。\n\n**3. 渠道级熔断和模型级熔断分开，且要跨 ≥2 个模型才触发渠道级。** 单个模型 404 是模型名写错，不该把整条渠道关掉。\n\n**4. 协议转换做全。** 很多网关只做 Chat Completions。但 Claude Code 只说 Anthropic Messages，Codex CLI 走 Responses —— 只做一套协议，这两个客户端就用不了。\n\n## 它不做什么\n\n- 不代理你的流量到云端：模型请求从你这台机器直接发给你自己的上游。\n- 不需要注册账号：装完就能用，没有登录步骤。\n- 不收集遥测。\n\n免费版是完整软件，不是试用版 —— 团队相关的项（局域网共享、上游/密钥不限条数、账本保留更久）才在付费档。也有 14 天试用可以先白用，装好点右上角的授权胶囊就能领，不用付款方式。\n\n## 什么时候该考虑换方案\n\n- 如果你要给**一群人**分配额度、看谁用了多少 → 用 LiteLLM / One API 这类服务端网关，它们本来就是为多租户设计的。\n- 如果你要在 Linux 服务器上跑 → 本地桌面网关不是为你做的。\n- 如果你只需要一个模型 → 直接在客户端里填官方地址就行，多一层没有收益。\n\n## 相关阅读\n\n- [本地 AI 网关系列配置指南](https://junagent.github.io/xiom/guide/) —— OpenAI 兼容地址到底填到哪、Claude Code 的 base URL 为什么不能带 /v1、Codex CLI 的 config.toml 怎么写\n- [XIOM 功能与价格](https://junagent.github.io/xiom/buy/)\n- [GitHub 源码](https://github.com/junagent/xiom)"
+  },
+  {
     "slug": "upgrade-2026-07-10",
     "title": "AI Tools Hub 升级完成：107个工具、16个分类、122个对比页",
     "description": "AI Tools Hub 完成重大升级，从28个工具扩展到107个，新增排行榜、工具对比和更多分类",
