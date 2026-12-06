@@ -85,4 +85,6 @@ jobs:
 
       - name: Done
         if: always()
-        run: echo "IndexNow done. Bing webmaster: https://www.bing.com/webmasters"
+        run: |
+          echo "IndexNow done."
+          echo "Bing webmaster: https://www.bing.com/webmasters"
