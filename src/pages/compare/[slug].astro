@@ -7,43 +7,52 @@ import { getTranslation, getCategoryInfo, getPricingLabel } from '../../i18n/ser
 import toolsData from '../../content/tools.json';
 
 export function getStaticPaths() {
-  // 所有可能的对比组合
+  // 之前的写法是「外层 i=0、内层 j 一路走到底凑满 100 就 break」，
+  // 结果是 100 个页面全部形如 chatgpt-vs-XXX —— 后面 107 个工具一次都没出现过。
+  // 改成按固定偏移配对，让每个工具都进得来，URL 分布也均匀。
+  //
+  // 全量组合 108*107/2 = 5778 页，构建和 SEO 都不划算；这里铺 3 圈邻居 +
+  // 同分类相邻 + 一批高搜索量组合，控制在 ~350 页。
+  const n = toolsData.length;
   const pairs = [];
-  for (let i = 0; i < toolsData.length; i++) {
-    for (let j = i + 1; j < toolsData.length; j++) {
-      const slug = `${toolsData[i].id}-vs-${toolsData[j].id}`;
-      pairs.push({
-        params: { slug },
-        props: { tool1: toolsData[i], tool2: toolsData[j], slug },
-      });
-      // Limit to keep build fast - generate all combos is too many
-      if (pairs.length >= 100) break;
-    }
-    if (pairs.length >= 100) break;
+  const seen = new Set();
+
+  const push = (a, b) => {
+    if (!a || !b || a.id === b.id) return;
+    const slug = `${a.id}-vs-${b.id}`;
+    if (seen.has(slug)) return;
+    seen.add(slug);
+    pairs.push({ params: { slug }, props: { tool1: a, tool2: b, slug } });
+  };
+
+  // 1) 环形邻居：offset 1 / 2 / 5
+  for (const offset of [1, 2, 5]) {
+    for (let i = 0; i < n; i++) push(toolsData[i], toolsData[(i + offset) % n]);
   }
 
-  // Also add some specific popular ones that might be missed
-  const popular = [
-    ['chatgpt', 'claude'], ['chatgpt', 'gemini'], ['cursor', 'copilot'],
-    ['cursor', 'windsurf'], ['midjourney', 'dalle3'], ['midjourney', 'stable-diffusion'],
-    ['suno', 'udio'], ['runway', 'pika'], ['bolt', 'lovable'],
-    ['langchain', 'llamaindex'], ['dify', 'coze'], ['ollama', 'lm-studio'],
-    ['chatgpt', 'deepseek'], ['claude', 'deepseek'], ['claude', 'gemini'],
-    ['kimi', 'deepseek'], ['elevenlabs', 'murf'], ['notion-ai', 'mem'],
-    ['grammarly', 'quillbot'], ['midjourney', 'flux'], ['perplexity', 'phind'],
-    ['cursor', 'claude-code'], ['dify', 'n8n'], ['canva-ai', 'adobe-firefly'],
-    ['dalle3', 'midjourney'],
-  ];
+  // 2) 同分类相邻（真正会被放在一起比较的是同类工具）
+  const byCat = {};
+  for (const t of toolsData) (byCat[t.category] ??= []).push(t);
+  for (const list of Object.values(byCat)) {
+    for (let i = 0; i < list.length; i++) push(list[i], list[(i + 1) % list.length]);
+  }
 
+  // 3) 人工挑的高搜索量组合
+  const popular = [
+    ['chatgpt', 'claude'], ['chatgpt', 'gemini'], ['chatgpt', 'deepseek'],
+    ['cursor', 'copilot'], ['cursor', 'windsurf'], ['cursor', 'claude-code'],
+    ['claude', 'deepseek'], ['claude', 'gemini'], ['kimi', 'deepseek'],
+    ['midjourney', 'dalle3'], ['midjourney', 'stable-diffusion'], ['midjourney', 'flux'],
+    ['suno', 'udio'], ['runway', 'pika'], ['bolt', 'lovable'],
+    ['langchain', 'llamaindex'], ['dify', 'coze'], ['dify', 'n8n'],
+    ['ollama', 'lm-studio'], ['elevenlabs', 'murf'], ['notion-ai', 'mem'],
+    ['grammarly', 'quillbot'], ['perplexity', 'phind'], ['canva-ai', 'adobe-firefly'],
+    // XIOM 是本地网关，这几个才是同一场景里真的会被比较的
+    ['xiom', 'ollama'], ['xiom', 'lm-studio'], ['xiom', 'dify'],
+    ['xiom', 'flowise'], ['xiom', 'langchain'],
+  ];
   for (const [id1, id2] of popular) {
-    const t1 = toolsData.find(t => t.id === id1);
-    const t2 = toolsData.find(t => t.id === id2);
-    if (t1 && t2) {
-      const slug = `${id1}-vs-${id2}`;
-      if (!pairs.find(p => p.params.slug === slug)) {
-        pairs.push({ params: { slug }, props: { tool1: t1, tool2: t2, slug } });
-      }
-    }
+    push(toolsData.find((t) => t.id === id1), toolsData.find((t) => t.id === id2));
   }
 
   return pairs;
