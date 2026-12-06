@@ -2028,5 +2028,24 @@
     "featured": false,
     "logo": "https://cdn.jsdelivr.net/gh/lobehub/lobe-icons@main/src/logos/snowflake/snowflake-color.svg",
     "affiliateUrl": null
+  },
+  {
+    "id": "xiom",
+    "name": "XIOM",
+    "description": "Windows 桌面基本地 AI 网关：把本机已登录的账号和自备 API Key 汇成一个 OpenAI / Anthropic 兼容地址，Codex、Cline、Cursor 直接填进去就能用",
+    "category": "dev-tools",
+    "tags": [
+      "网关",
+      "本地",
+      "OpenAI 兼容",
+      "多模型",
+      "Windows"
+    ],
+    "url": "https://junagent.github.io/xiom/",
+    "pricing": "freemium",
+    "rating": 4.5,
+    "featured": false,
+    "logo": "https://raw.githubusercontent.com/junagent/xiom/main/docs/icon.png",
+    "affiliateUrl": null
   }
 ]
